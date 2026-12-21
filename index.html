@@ -119,6 +119,40 @@
 </style>
 </head>
 <body>
+<!-- Teatime intro (brand scene) -->
+<style>
+#ttIntro{position:fixed;inset:0;z-index:99999;background:#F2E4C9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;transition:opacity .45s ease;font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+#ttIntro.hide{opacity:0;pointer-events:none}
+#ttIntro video{width:min(100%,720px);max-height:62vh;object-fit:contain;background:#F2E4C9;border:0;outline:0}
+#ttIntro .ttFallback{display:none;font:700 48px Georgia,serif;color:#1F5C55}
+#ttIntro.noVideo video{display:none}
+#ttIntro.noVideo .ttFallback{display:block}
+#ttIntro button{appearance:none;border:0;border-radius:999px;min-height:64px;min-width:220px;padding:0 34px;background:#1F5C55;color:#FFF7E8;font-family:inherit;font-weight:800;font-size:24px;line-height:1;box-shadow:0 5px 0 #143e39;cursor:pointer}
+#ttIntro button:active{transform:translateY(3px);box-shadow:0 2px 0 #143e39}
+#ttIntro.ended button{animation:ttPulse 1s ease-in-out infinite}
+@keyframes ttPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){#ttIntro.ended button{animation:none}}
+</style>
+<div id="ttIntro" role="dialog" aria-label="Teatime">
+  <video id="ttVid" src="intro.mp4" autoplay muted playsinline preload="auto" aria-hidden="true"></video>
+  <div class="ttFallback">Teatime</div>
+  <button id="ttPlay" type="button">▶ Chơi ngay · Play</button>
+</div>
+<script>
+(function(){
+  var box=document.getElementById('ttIntro'), v=document.getElementById('ttVid'), b=document.getElementById('ttPlay'), done=false;
+  function go(){ if(done) return; done=true; try{v.pause()}catch(e){}
+    try{var A=window.AudioContext||window.webkitAudioContext; if(A){var a=new A(); var o=a.createOscillator(), g=a.createGain(); g.gain.value=0.0001; o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime+0.02); setTimeout(function(){try{a.close()}catch(e){}},200);}}catch(e){}
+    box.classList.add('hide'); setTimeout(function(){box.remove(); window.dispatchEvent(new Event('teatime-intro-done'));},460); }
+  b.addEventListener('click',go);
+  v.addEventListener('error',function(){box.classList.add('noVideo')});
+  v.addEventListener('ended',function(){box.classList.add('ended'); setTimeout(go,1200)});
+  var p=v.play&&v.play(); if(p&&p.catch) p.catch(function(){});
+  setTimeout(function(){ if(!done && (v.readyState<2)) box.classList.add('noVideo'); },2500);
+})();
+</script>
+<!-- /Teatime intro -->
+
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="s0" viewBox="0 0 100 100"><path d="M50 6C66 26 94 42 94 62a19 19 0 0 1-36 9l7 23H35l7-23A19 19 0 0 1 6 62C6 42 34 26 50 6z"/></symbol>
@@ -594,7 +628,7 @@ function demoSetup(){
   render();
 }
 applyLang(); applySound(); layout();
-if(location.hash==="#demo") setTimeout(demoSetup,50); else newGame();
+if(location.hash==="#demo") setTimeout(demoSetup,50); else { newGame(); if(document.getElementById("ttIntro")) window.addEventListener("teatime-intro-done",()=>{ if(!history.length) newGame(); },{once:true}); }
 // hidden demo start: tap the title 5 times quickly (works where a #demo link can't be used)
 { let taps=0, tt=null; document.querySelector("header h1").addEventListener("pointerdown",()=>{
     taps++; clearTimeout(tt); tt=setTimeout(()=>taps=0,1500); if(taps>=5){ taps=0; demoSetup(); } }); }
